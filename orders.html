@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Orders</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header>
+    <div class="logo">My Orders</div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="#" onclick="logoutUser()">Logout</a>
+    </nav>
+  </header>
+
+  <div class="orders-page">
+    <h2>Your Order History</h2>
+    <div id="myOrders"></div>
+  </div>
+
+  <script>
+    async function loadMyOrders() {
+      const response = await fetch("/api/my-orders");
+
+      if (response.status === 401) {
+        alert("Please login first");
+        window.location.href = "/login";
+        return;
+      }
+
+      const orders = await response.json();
+      const box = document.getElementById("myOrders");
+      box.innerHTML = "";
+
+      if (!Array.isArray(orders) || orders.length === 0) {
+        box.innerHTML = "<p>No orders found.</p>";
+        return;
+      }
+
+      orders.forEach(order => {
+        const itemsHtml = order.items.map(item => `
+          <li>${item.product_name} - Qty: ${item.quantity} - ₹${item.subtotal}</li>
+        `).join("");
+
+        box.innerHTML += `
+          <div class="order-card">
+            <h3>Order #${order.id}</h3>
+            <p><strong>Status:</strong> ${order.status}</p>
+            <p><strong>Total:</strong> ₹${order.total_amount}</p>
+            <p><strong>Date:</strong> ${order.created_at}</p>
+            <p><strong>Address:</strong> ${order.customer_address}</p>
+            <ul>${itemsHtml}</ul>
+          </div>
+        `;
+      });
+    }
+
+    async function logoutUser() {
+      await fetch("/api/logout");
+      window.location.href = "/login";
+    }
+
+    loadMyOrders();
+  </script>
+</body>
+</html>

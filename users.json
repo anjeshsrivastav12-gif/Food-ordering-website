@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "name": "Anjesh",
+    "email": "vendor1@example.com",
+    "password": "scrypt:32768:8:1$9WNpxEW7m6EUzOk9$a3d8bd43bcf6705b3822f74616ffae9dc87a299a9ef92e1537de90754ea9dafe00e98eb52cec4fe47008fa086f066c0759b10fa88296bd13597705aa046efc25",
+    "role": "vendor"
+  },
+  {
+    "id": 2,
+    "name": "Anjesh",
+    "email": "anjeshsrivastav12@gmail.com",
+    "password": "scrypt:32768:8:1$bAEfUEwqtE8x78VT$599c528af9a74b794e7866a8504c3184e8904c4f4fd016f5f4f149d9f947a660fc88f05860d0de9e3b50fc6b78cef88f5554b18d0d2f3f7e411c6267340f7ae2",
+    "role": "customer"
+  }
+]

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Login</h2>
+      <input type="email" id="loginEmail" placeholder="Enter email" />
+      <input type="password" id="loginPassword" placeholder="Enter password" />
+      <button onclick="loginUser()">Login</button>
+      <p>Don't have an account? <a href="/signup">Signup</a></p>
+      <p><a href="/">Back to Home</a></p>
+    </div>
+  </div>
+
+  <script>
+    async function loginUser() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value.trim();
+
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ email, password })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        alert(result.message);
+        if (result.user.role === "vendor") {
+          window.location.href = "/vendor";
+        } else {
+          window.location.href = "/";
+        }
+      } else {
+        alert(result.message);
+      }
+    }
+  </script>
+</body>
+</html>

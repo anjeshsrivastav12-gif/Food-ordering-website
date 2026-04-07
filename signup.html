@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Signup</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Signup</h2>
+      <input type="text" id="signupName" placeholder="Enter full name" />
+      <input type="email" id="signupEmail" placeholder="Enter email" />
+      <input type="password" id="signupPassword" placeholder="Enter password" />
+      <select id="signupRole">
+        <option value="customer">Customer</option>
+        <option value="vendor">Vendor</option>
+      </select>
+      <button onclick="signupUser()">Signup</button>
+      <p>Already have an account? <a href="/login">Login</a></p>
+    </div>
+  </div>
+
+  <script>
+    async function signupUser() {
+      const name = document.getElementById("signupName").value.trim();
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPassword").value.trim();
+      const role = document.getElementById("signupRole").value;
+
+      const response = await fetch("/api/signup", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ name, email, password, role })
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        alert(result.message);
+        window.location.href = "/login";
+      } else {
+        alert(result.message);
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vendor Panel</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header>
+    <div class="logo">Vendor Panel</div>
+    <nav>
+      <a href="/">Home</a>
+      <a href="#" onclick="logoutUser()">Logout</a>
+    </nav>
+  </header>
+
+  <div class="vendor-page">
+    <div class="vendor-form-box">
+      <h2>Add / Update Product</h2>
+
+      <input type="hidden" id="productId">
+      <input type="text" id="productName" placeholder="Product Name">
+      <textarea id="productDescription" placeholder="Product Description"></textarea>
+      <input type="number" id="productPrice" placeholder="Price">
+      <input type="text" id="productCategory" placeholder="Category">
+      <input type="text" id="productImage" placeholder="Image URL">
+      <button onclick="saveProduct()">Save Product</button>
+      <button onclick="resetForm()">Clear</button>
+    </div>
+
+    <div class="vendor-list-box">
+      <h2>My Products</h2>
+      <div id="vendorProducts"></div>
+    </div>
+
+    <div class="vendor-orders-box">
+      <h2>Vendor Orders</h2>
+      <div id="vendorOrders"></div>
+    </div>
+  </div>
+
+  <script>
+    async function checkVendor() {
+      const response = await fetch("/api/current-user");
+      const result = await response.json();
+
+      if (!result.logged_in || result.user.role !== "vendor") {
+        alert("Please login as vendor");
+        window.location.href = "/login";
+      }
+    }
+
+    function resetForm() {
+      document.getElementById("productId").value = "";
+      document.getElementById("productName").value = "";
+      document.getElementById("productDescription").value = "";
+      document.getElementById("productPrice").value = "";
+      document.getElementById("productCategory").value = "";
+      document.getElementById("productImage").value = "";
+    }
+
+    async function loadVendorProducts() {
+      const response = await fetch("/api/vendor/products");
+      const products = await response.json();
+
+      const box = document.getElementById("vendorProducts");
+      box.innerHTML = "";
+
+      if (!Array.isArray(products) || products.length === 0) {
+        box.innerHTML = "<p>No products added yet.</p>";
+        return;
+      }
+
+      products.forEach(product => {
+        box.innerHTML += `
+          <div class="vendor-card">
+            <img src="${product.image}" alt="${product.name}" onerror="this.src='https://via.placeholder.com/200'">
+            <h3>${product.name}</h3>
+            <p>${product.description || ""}</p>
+            <p><strong>₹${product.price}</strong></p>
+            <p>${product.category}</p>
+            <button onclick='editProduct(${JSON.stringify(product)})'>Edit</button>
+            <button onclick='deleteProduct(${product.id})'>Delete</button>
+          </div>
+        `;
+      });
+    }
+
+    function editProduct(product) {
+      document.getElementById("productId").value = product.id;
+      document.getElementById("productName").value = product.name;
+      document.getElementById("productDescription").value = product.description || "";
+      document.getElementById("productPrice").value = product.price;
+      document.getElementById("productCategory").value = product.category;
+      document.getElementById("productImage").value = product.image || "";
+    }
+
+    async function saveProduct() {
+      const id = document.getElementById("productId").value;
+      const name = document.getElementById("productName").value.trim();
+      const description = document.getElementById("productDescription").value.trim();
+      const price = document.getElementById("productPrice").value.trim();
+      const category = document.getElementById("productCategory").value.trim();
+      const image = document.getElementById("productImage").value.trim();
+
+      const payload = { name, description, price, category, image };
+
+      let response;
+      if (id) {
+        response = await fetch(`/api/vendor/products/${id}`, {
+          method: "PUT",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+      } else {
+        response = await fetch("/api/vendor/products", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify(payload)
+        });
+      }
+
+      const result = await response.json();
+      alert(result.message);
+
+      if (result.success) {
+        resetForm();
+        loadVendorProducts();
+      }
+    }
+
+    async function deleteProduct(id) {
+      const response = await fetch(`/api/vendor/products/${id}`, {
+        method: "DELETE"
+      });
+
+      const result = await response.json();
+      alert(result.message);
+
+      if (result.success) {
+        loadVendorProducts();
+      }
+    }
+
+    async function loadVendorOrders() {
+      const response = await fetch("/api/vendor/orders");
+      const orders = await response.json();
+
+      const box = document.getElementById("vendorOrders");
+      box.innerHTML = "";
+
+      if (!Array.isArray(orders) || orders.length === 0) {
+        box.innerHTML = "<p>No orders yet.</p>";
+        return;
+      }
+
+      orders.forEach(order => {
+        const itemsHtml = order.items.map(item => `
+          <li>${item.product_name} - Qty: ${item.quantity} - ₹${item.subtotal}</li>
+        `).join("");
+
+        box.innerHTML += `
+          <div class="order-card">
+            <h3>Order #${order.id}</h3>
+            <p><strong>Name:</strong> ${order.customer_name}</p>
+            <p><strong>Phone:</strong> ${order.customer_phone}</p>
+            <p><strong>Address:</strong> ${order.customer_address}</p>
+            <p><strong>Status:</strong> ${order.status}</p>
+            <p><strong>Total:</strong> ₹${order.total_amount}</p>
+            <ul>${itemsHtml}</ul>
+
+            <select id="status-${order.id}">
+              <option value="Pending">Pending</option>
+              <option value="Accepted">Accepted</option>
+              <option value="Preparing">Preparing</option>
+              <option value="Out for Delivery">Out for Delivery</option>
+              <option value="Delivered">Delivered</option>
+              <option value="Cancelled">Cancelled</option>
+            </select>
+
+            <button onclick="updateStatus(${order.id})">Update Status</button>
+          </div>
+        `;
+      });
+
+      orders.forEach(order => {
+        document.getElementById(`status-${order.id}`).value = order.status;
+      });
+    }
+
+    async function updateStatus(orderId) {
+      const status = document.getElementById(`status-${orderId}`).value;
+
+      const response = await fetch(`/api/vendor/orders/${orderId}/status`, {
+        method: "PUT",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ status })
+      });
+
+      const result = await response.json();
+      alert(result.message);
+
+      if (result.success) {
+        loadVendorOrders();
+      }
+    }
+
+    async function logoutUser() {
+      await fetch("/api/logout");
+      window.location.href = "/login";
+    }
+
+    async function initPage() {
+      await checkVendor();
+      await loadVendorProducts();
+      await loadVendorOrders();
+    }
+
+    initPage();
+  </script>
+</body>
+</html>
